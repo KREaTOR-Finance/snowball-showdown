@@ -252,3 +252,16 @@ input:focus{border-color:var(--gold);}
   .tree-side{top:auto;bottom:calc(var(--sab) + 76px);left:8px;right:8px;width:auto;transform:none;flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:4px;}
   .tlvl{min-width:158px;flex:none;}
 }
+
+/* 2.5D tree board: keep the painted star clear of the heading on desktop */
+@media (min-width: 761px) and (min-height: 481px){
+  .tree-head{position:absolute;right:14px;top:calc(50% - 300px);width:min(280px,44vw);padding-top:0;}
+  .tree-head h2{font-size:30px;}
+}
+
+.tree-actions{margin-top:auto;}
+@media (max-width: 760px) and (orientation: portrait){
+  .ticker{bottom:auto;top:calc(var(--sat) + 194px);left:12px;right:12px;width:auto;max-width:none;transform:none;justify-content:center;}
+  .ticker span:last-child{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+  .hint{bottom:auto;top:calc(var(--sat) + 250px);white-space:normal;text-align:center;width:max-content;max-width:90vw;}
+}
