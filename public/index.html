@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1230">
+<meta name="description" content="Snowball Showdown — a first-person Christmas snowball throwing game for the whole family.">
+<title>Snowball Showdown</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='52' font-size='52'>⛄</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="hidden">
+  <div class="ticker" id="ticker"><span id="tickerIcon" class="tico"></span><span id="tickerText">Welcome to Snowball Showdown!</span></div>
+
+  <div class="hud-top">
+    <div class="panel score-panel">
+      <div class="who"><span id="hudIcon" class="pico"></span><span id="hudName">Player</span></div>
+      <div class="score" id="hudScore">0</div>
+      <div class="goal" id="hudGoal">Goal 800</div>
+      <div class="goalbar"><i id="goalFill"></i></div>
+    </div>
+    <div class="panel mid-panel">
+      <div class="lvl" id="hudLevel">L1 · Snowy Porch</div>
+      <div class="timer" id="hudTimer">1:15</div>
+      <div class="wind" id="hudWind">Wind: calm</div>
+    </div>
+    <div class="hud-buttons">
+      <button class="icon-btn" id="btnShop" title="Snowball Shop">🛒<span class="coins" id="hudCoins">0</span></button>
+      <button class="icon-btn" id="btnBoard" title="Leaderboard">🏆</button>
+      <button class="icon-btn" id="btnMute" title="Sound">🔊</button>
+      <button class="icon-btn" id="btnPause" title="Pause">❚❚</button>
+    </div>
+  </div>
+
+  <div class="buffs" id="buffs"></div>
+
+  <div class="hud-bottom">
+    <div class="panel balls-panel">
+      <div class="ball-ico">❄</div>
+      <div><div class="balls" id="hudBalls">20</div><div class="lbl">snowballs</div></div>
+      <div class="golden hidden" id="hudGolden">★<span id="goldenCount">0</span></div>
+    </div>
+    <div class="streak hidden" id="hudStreak">Streak x0</div>
+    <div class="spin-wrap">
+      <div class="lbl">CURVE SPIN</div>
+      <div class="spin-meter"><i class="spin-center"></i><i id="spinFill"></i></div>
+      <div class="curve-btns">
+        <button class="curve-btn" id="curveL" aria-label="Curve left">⟲ L</button>
+        <button class="curve-btn" id="curveR" aria-label="Curve right">R ⟳</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="crosshair"><i></i><svg class="charge" viewBox="0 0 60 60"><circle cx="30" cy="30" r="26"/></svg></div>
+  <div id="popups"></div>
+  <div id="banner" class="banner hidden"></div>
+  <div id="hint" class="hint"></div>
+</div>
+
+<!-- ============ MAIN MENU ============ -->
+<div id="menu" class="screen">
+  <div class="menu-card">
+    <div class="eyebrow">NORTH POLE WINTER CARNIVAL</div>
+    <h1 class="title">Snowball<span>Showdown</span></h1>
+    <div class="profile-row">
+      <button class="profile-btn" id="menuProfile"><span class="pico big" id="menuIcon"></span><span><b id="menuName">Player</b><small id="menuRank">Level 1 · Snowy Porch</small></span><span class="edit">✎</span></button>
+    </div>
+    <button class="btn primary big" id="btnPlay">▶ Play Level <span id="playLvl">1</span></button>
+    <div class="menu-grid">
+      <button class="btn" id="btnTree">🎄 Tree Map</button>
+      <button class="btn" id="btnLeader">🏆 Leaderboard</button>
+      <button class="btn" id="btnProfile">🎭 Profile</button>
+      <button class="btn" id="btnShareMenu">🔗 Share SafeLink</button>
+    </div>
+    <div class="menu-ticker" id="menuTicker"></div>
+    <div class="how">
+      <b>How to play:</b> Hold to charge, drag sideways to add <em>curve spin</em>, release to throw.
+      Curveball hits earn <em>+50%</em>. Shoot falling gifts mid-air. Reach the level goal to climb the Christmas Tree!
+    </div>
+  </div>
+</div>
+
+<!-- ============ TREE MAP ============ -->
+<div id="treeView" class="screen overlay-clear hidden">
+  <div class="tree-head">
+    <div class="eyebrow">CHRISTMAS TREE PROGRESSION</div>
+    <h2 id="treeTitle">Climb to the Star</h2>
+  </div>
+  <div class="tree-side" id="treeLevels"></div>
+  <div class="tree-actions">
+    <button class="btn" id="treeBack">← Back</button>
+    <button class="btn primary" id="treePlay">▶ Play Level <span id="treePlayLvl">1</span></button>
+  </div>
+</div>
+
+<!-- ============ PROFILE PICKER ============ -->
+<div id="profileModal" class="modal hidden">
+  <div class="card">
+    <button class="close" data-close="profileModal">✕</button>
+    <h2>Your Profile</h2>
+    <label class="field">Name <input id="profileName" maxlength="20" placeholder="Your name" autocomplete="off"></label>
+    <div class="lbl2">Pick your icon</div>
+    <div class="icon-grid" id="iconGrid"></div>
+    <div class="lbl2">Badges earned</div>
+    <div class="badges" id="badgeList"></div>
+    <button class="btn primary" id="profileSave">Save</button>
+  </div>
+</div>
+
+<!-- ============ SHOP ============ -->
+<div id="shopModal" class="modal hidden">
+  <div class="card wide">
+    <button class="close" data-close="shopModal">✕</button>
+    <h2>🛒 Snowball Shop</h2>
+    <div class="shop-coins">Snow Coins: <b id="shopCoins">0</b></div>
+    <div class="shop-grid" id="shopItems"></div>
+    <div class="lbl2">Cosmetic icons</div>
+    <div class="shop-grid icons" id="shopIcons"></div>
+    <button class="btn primary" id="shopDone">Back to Game</button>
+  </div>
+</div>
+
+<!-- ============ LEADERBOARD ============ -->
+<div id="boardModal" class="modal hidden">
+  <div class="card">
+    <button class="close" data-close="boardModal">✕</button>
+    <h2>🏆 Family Leaderboard</h2>
+    <div class="board-head"><span>#</span><span>Player</span><span>Tree</span><span>Score</span></div>
+    <ol class="board" id="boardList"><li class="empty">Loading…</li></ol>
+    <div class="lbl2">Latest broadcasts</div>
+    <ul class="recent" id="recentList"></ul>
+  </div>
+</div>
+
+<!-- ============ PAUSE ============ -->
+<div id="pauseModal" class="modal hidden">
+  <div class="card small">
+    <h2>Paused</h2>
+    <button class="btn primary" id="btnResume">▶ Resume</button>
+    <button class="btn" id="btnQuit">Exit to Menu</button>
+  </div>
+</div>
+
+<!-- ============ ROUND END ============ -->
+<div id="endModal" class="modal hidden">
+  <div class="card">
+    <div class="eyebrow" id="endEyebrow">ROUND OVER</div>
+    <h2 id="endTitle">Time's up!</h2>
+    <div class="end-score" id="endScore">0</div>
+    <div class="end-stats">
+      <div><b id="endHits">0</b><span>hits</span></div>
+      <div><b id="endCurves">0</b><span>curveballs</span></div>
+      <div><b id="endAcc">0%</b><span>accuracy</span></div>
+      <div><b id="endStreak">0</b><span>best streak</span></div>
+      <div><b id="endCoins">0</b><span>coins earned</span></div>
+    </div>
+    <div class="end-progress" id="endProgress"></div>
+    <div class="submit-row">
+      <input id="endName" maxlength="20" placeholder="Your name" autocomplete="off">
+      <button class="btn primary" id="btnSubmit">Broadcast Score</button>
+    </div>
+    <div class="submit-msg" id="submitMsg"></div>
+    <div class="end-actions">
+      <button class="btn primary" id="btnNext">Next Level ▶</button>
+      <button class="btn" id="btnRetry">↻ Play Again</button>
+      <button class="btn" id="btnEndTree">🎄 Tree Map</button>
+      <button class="btn" id="btnEndShare">🔗 Share SafeLink</button>
+      <button class="btn ghost" id="btnEndMenu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<div id="rotate" class="hidden"></div>
+
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
