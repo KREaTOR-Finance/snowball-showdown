@@ -733,8 +733,9 @@ function renderTicker() {
   let text, icon;
   if (list) { const s = list[tickIdx % list.length]; text = '🎄 ' + broadcastText(s); icon = s.icon; tickIdx++; }
   else { text = '🎄 Welcome to Snowball Showdown! Post the first high score.'; icon = 'santa'; }
-  $('tickerText').textContent = text;
-  $('tickerIcon').innerHTML = iconSVG(icon);
+  show('ticker', Boolean(list));
+  $('tickerText').textContent = list ? text : '';
+  $('tickerIcon').innerHTML = list ? iconSVG(icon) : '';
   $('menuTicker').innerHTML = '<span class="pico" style="width:20px;height:20px;vertical-align:middle;display:inline-block">' + iconSVG(icon) + '</span> ' + esc(text);
 }
 setInterval(renderTicker, 4500);
