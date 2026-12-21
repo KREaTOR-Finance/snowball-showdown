@@ -1,7 +1,7 @@
 // Snowball Showdown — 2.5D illustrated depth-layered Canvas engine.
 import { LEVELS, ROUND_TIME, BADGES } from './levels.js';
 import { ICONS, ICON_IDS, iconSVG, iconDataURL } from './icons.js';
-import { sfx, unlockAudio, isMuted, setMuted } from './audio.js';
+import { sfx, unlockAudio, isMuted, setMuted } from './audio.js?v=elf1';
 
 const $ = (id) => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -285,6 +285,90 @@ function drawTarget(t) {
   t._box = t.falling ? [sx - wp / 2, sy - hp, sx + wp / 2, sy] : [sx - wp * 0.4, sy - hp, sx + wp * 0.4, sy];
 }
 
+// ======================= foreground prankster =======================
+const ELF_Z = 2.8, ELF_PEEK = 1.55;
+const prank = { next: 0, age: -1, side: 1, bonk: -1, riseAtBonk: 0, laughed: false };
+const easePop = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+function resetPrank() {
+  Object.assign(prank, { next: rand(11, 15), age: -1, side: Math.random() < 0.5 ? -1 : 1, bonk: -1, laughed: false });
+}
+function prankRise() {
+  if (prank.age < 0) return 0;
+  if (prank.bonk >= 0) return prank.riseAtBonk * (1 - easePop(prank.bonk / 0.24));
+  return easePop(prank.age / 0.34) * easePop((ELF_PEEK - prank.age) / 0.31);
+}
+function updatePrank(dt) {
+  if (prank.age < 0) {
+    if (G.elapsed < prank.next || G.time < 4) return;
+    prank.age = 0; prank.bonk = -1; prank.laughed = false; prank.side *= -1;
+  }
+  prank.age += dt;
+  if (prank.bonk >= 0) prank.bonk += dt;
+  if (prank.age >= ELF_PEEK || prank.bonk >= 0.24) {
+    prank.age = -1; prank.next = G.elapsed + rand(16, 22);
+  } else if (prank.bonk < 0 && !prank.laughed && prank.age >= 0.34) {
+    prank.laughed = true;
+    sfx.elfLaugh();
+  }
+}
+function prankPose() {
+  const rise = prankRise();
+  if (rise <= 0) return null;
+  const size = Math.min(W * 0.52, H * 0.43, 320);
+  const height = portrait ? Math.min(size * 1.6, H * 0.40, 330) : size;
+  const x = clamp(CX + F * 0.38 / ELF_Z + prank.side * W * 0.11, W * 0.24, W * 0.81);
+  return { x, y: H + 3 - height * rise + 3 * Math.sin(prank.age * 34) * rise, size, height };
+}
+function inPrankSilhouette(x, y, pose) {
+  if (!pose || y < 0 || y >= H) return false;
+  const u = (x - pose.x) / pose.size, v = (y - pose.y) / pose.height;
+  return (u / 0.245) ** 2 + ((v - 0.48) / 0.205) ** 2 <= 1 || // face
+    (u / 0.285) ** 2 + ((v - 0.82) / 0.25) ** 2 <= 1 || // coat
+    (v >= 0.18 && v < 0.39 && Math.abs(u) < 0.12 + (v - 0.18) * 0.52); // hat
+}
+function tryPrankBlock(b) {
+  if (prank.bonk >= 0 || !(b.prev.z < ELF_Z && b.p.z >= ELF_Z)) return false;
+  const pose = prankPose();
+  if (!pose) return false;
+  const f = (ELF_Z - b.prev.z) / (b.p.z - b.prev.z);
+  const [x, y] = proj(lerp(b.prev.x, b.p.x, f), lerp(b.prev.y, b.p.y, f), ELF_Z);
+  if (!inPrankSilhouette(x, y, pose)) return false;
+  prank.riseAtBonk = prankRise(); prank.bonk = 0;
+  burst(x, y, 18, 'white', 320, 11);
+  popup(x, y - 30, 'BLOCKED!', 'Sneaky elf');
+  sfx.splat(false);
+  return true;
+}
+function drawPrank(pose) {
+  const { x, y, size, height } = pose;
+  const hit = prank.bonk >= 0;
+  ctx.save(); ctx.translate(x - size * 0.5, y); ctx.scale(size / 180, height / 180);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#202945';
+  const shape = (path, color) => { const p = new Path2D(path); ctx.fillStyle = color; ctx.fill(p); ctx.stroke(p); };
+  const oval = (x, y, rx, ry, color, rim = true) => {
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283);
+    ctx.fillStyle = color; ctx.fill(); if (rim) ctx.stroke();
+  };
+  // Scarf and coat. Match the village palette without reusing a target sprite.
+  shape('M 36 180 Q 36 127 68 113 L 112 113 Q 145 124 144 180 Z', '#196858');
+  shape('M 57 123 Q 89 140 122 122 L 117 141 Q 94 151 66 140 Z M 114 139 L 138 159 L 124 170 L 105 143 Z', '#c34760');
+  oval(45, 151, 11, 13, '#f2d782'); oval(133, 147, 11, 13, '#f2d782');
+  shape('M 53 77 Q 38 70 29 66 Q 32 94 52 95 Z M 126 77 Q 142 70 152 66 Q 149 94 126 95 Z', '#e7a98c');
+  oval(90, 86, 43, 36, '#ffd0a5');
+  shape('M 47 70 Q 56 38 69 35 Q 94 30 134 12 Q 128 43 112 58 Q 121 59 132 68 Z', '#bc3956');
+  oval(134, 14, 10, 10, '#fff5db');
+  shape('M 47 67 Q 85 53 131 64 L 135 79 Q 92 69 47 82 Z', '#fff4dd');
+  oval(66, 99, 8, 4, '#ee8b83', false); oval(114, 99, 8, 4, '#ee8b83', false);
+  if (hit) { oval(75, 86, 5, 7, '#242c43', false); oval(105, 86, 5, 7, '#242c43', false); oval(91, 105, 8, 9, '#4f2f45'); }
+  else {
+    ctx.beginPath(); ctx.moveTo(65, 88); ctx.quadraticCurveTo(73, 78, 81, 87);
+    ctx.moveTo(99, 86); ctx.quadraticCurveTo(107, 76, 115, 84); ctx.stroke();
+    shape('M 75 100 Q 94 107 108 96 Q 107 118 92 118 Q 80 118 75 100 Z', '#563049');
+    shape('M 79 102 Q 92 106 104 100 L 102 105 Q 91 110 81 106 Z', '#fff6dc');
+  }
+  ctx.restore();
+}
+
 // ======================= snowball physics =======================
 const CURVE_K = 15;
 function aimWorld(ax, ay) {
@@ -542,6 +626,7 @@ function startRound(level) {
     wind: 0, windTarget: 0, windTimer: 3, spawnTimer: 0.6, dropTimer: 4.5, elapsed: 0, submitted: false });
   goalAnnounced = false;
   clearTargets();
+  resetPrank();
   // opening wave
   spawnTarget('elf', 1, -3.2);
   spawnTarget('reindeer', -1, 4.5);
@@ -1033,6 +1118,8 @@ function updateBalls(dt) {
       b.prev = { ...b.p };
       stepPhys(b.p, b.v, b.ac, h);
       b.life += h;
+      // The prankster is in front of every scoring target.
+      if (tryPrankBlock(b)) { hit = true; done = true; break; }
       for (const t of targets) {
         if (!t.alive || !(b.prev.z < t.z && b.p.z >= t.z)) continue;
         const f = (t.z - b.prev.z) / (b.p.z - b.prev.z);
@@ -1093,6 +1180,7 @@ function updatePlay(dt) {
   G.dropTimer -= dt;
   if (G.dropTimer <= 0) { spawnDrop(); G.dropTimer = cfg.drops * (0.8 + Math.random() * 0.4); }
   updateTargets(dt, true);
+  updatePrank(dt);
   updateBalls(dt);
   updateHUD();
 }
@@ -1117,6 +1205,11 @@ function renderWorld() {
   for (const t of items) {
     while (bi < bs.length && bs[bi].p.z > t.z) drawBall(bs[bi++]);
     drawTarget(t);
+  }
+  const peek = G.mode === 'play' ? prankPose() : null;
+  if (peek) {
+    while (bi < bs.length && bs[bi].p.z > ELF_Z) drawBall(bs[bi++]);
+    drawPrank(peek);
   }
   while (bi < bs.length) drawBall(bs[bi++]);
   drawSnow(1, dtFrame);

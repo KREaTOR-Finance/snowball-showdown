@@ -72,6 +72,12 @@ export const sfx = {
     tone(160, 0.12, { type: 'sine', f1: 70, gain: 0.35 });
     if (curve) { tone(1320, 0.25, { gain: 0.18, delay: 0.02 }); tone(1980, 0.3, { gain: 0.12, delay: 0.06 }); }
   },
+  elfLaugh() {
+    [480, 570, 425].forEach((f, i) => {
+      tone(f, 0.115, { type: 'triangle', f1: f * 0.68, gain: 0.13, delay: i * 0.105 });
+      noise(0.072, { f0: 1450, f1: 750, q: 1.5, gain: 0.07, delay: i * 0.105 });
+    });
+  },
   miss() { noise(0.12, { type: 'lowpass', f0: 900, f1: 150, gain: 0.2 }); },
   jingle(step = 0) {
     const base = [1568, 1760, 2093, 2349, 2637][Math.min(4, step)];
