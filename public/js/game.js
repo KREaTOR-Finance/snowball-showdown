@@ -311,20 +311,34 @@ function updatePrank(dt) {
     sfx.elfLaugh();
   }
 }
+// Reframe the village's original painted elf as a close-up, without stretching the art.
+const PRANK_ART = { width: 345, height: 305, faceX: 229 };
+let prankPixels = null;
 function prankPose() {
   const rise = prankRise();
-  if (rise <= 0) return null;
+  const image = IMG.elf;
+  if (rise <= 0 || !image.naturalWidth) return null;
   const size = Math.min(W * 0.52, H * 0.43, 320);
   const height = portrait ? Math.min(size * 1.6, H * 0.40, 330) : size;
-  const x = clamp(CX + F * 0.38 / ELF_Z + prank.side * W * 0.11, W * 0.24, W * 0.81);
-  return { x, y: H + 3 - height * rise + 3 * Math.sin(prank.age * 34) * rise, size, height };
+  const x = portrait ? W * (prank.side > 0 ? 0.65 : 0.46)
+    : clamp(CX + F * 0.38 / ELF_Z + prank.side * W * 0.11, W * 0.24, W * 0.76);
+  return { x, y: H + 3 - height * rise + 3 * Math.sin(prank.age * 34) * rise,
+    scale: height / PRANK_ART.height, facing: x > CX ? -1 : 1 };
 }
 function inPrankSilhouette(x, y, pose) {
-  if (!pose || y < 0 || y >= H) return false;
-  const u = (x - pose.x) / pose.size, v = (y - pose.y) / pose.height;
-  return (u / 0.245) ** 2 + ((v - 0.48) / 0.205) ** 2 <= 1 || // face
-    (u / 0.285) ** 2 + ((v - 0.82) / 0.25) ** 2 <= 1 || // coat
-    (v >= 0.18 && v < 0.39 && Math.abs(u) < 0.12 + (v - 0.18) * 0.52); // hat
+  if (!pose || x < 0 || x >= W || y < 0 || y >= H) return false;
+  const u = Math.floor(PRANK_ART.faceX + (x - pose.x) * pose.facing / pose.scale);
+  const v = Math.floor((y - pose.y) / pose.scale);
+  const { width, height } = PRANK_ART;
+  if (u < 0 || u >= width || v < 0 || v >= height) return false;
+  if (!prankPixels) {
+    const mask = document.createElement('canvas');
+    mask.width = width; mask.height = height;
+    const pen = mask.getContext('2d', { willReadFrequently: true });
+    pen.drawImage(IMG.elf, 0, 0, width, height, 0, 0, width, height);
+    prankPixels = pen.getImageData(0, 0, width, height).data;
+  }
+  return prankPixels[(v * width + u) * 4 + 3] >= 145;
 }
 function tryPrankBlock(b) {
   if (prank.bonk >= 0 || !(b.prev.z < ELF_Z && b.p.z >= ELF_Z)) return false;
@@ -340,32 +354,10 @@ function tryPrankBlock(b) {
   return true;
 }
 function drawPrank(pose) {
-  const { x, y, size, height } = pose;
-  const hit = prank.bonk >= 0;
-  ctx.save(); ctx.translate(x - size * 0.5, y); ctx.scale(size / 180, height / 180);
-  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#202945';
-  const shape = (path, color) => { const p = new Path2D(path); ctx.fillStyle = color; ctx.fill(p); ctx.stroke(p); };
-  const oval = (x, y, rx, ry, color, rim = true) => {
-    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283);
-    ctx.fillStyle = color; ctx.fill(); if (rim) ctx.stroke();
-  };
-  // Scarf and coat. Match the village palette without reusing a target sprite.
-  shape('M 36 180 Q 36 127 68 113 L 112 113 Q 145 124 144 180 Z', '#196858');
-  shape('M 57 123 Q 89 140 122 122 L 117 141 Q 94 151 66 140 Z M 114 139 L 138 159 L 124 170 L 105 143 Z', '#c34760');
-  oval(45, 151, 11, 13, '#f2d782'); oval(133, 147, 11, 13, '#f2d782');
-  shape('M 53 77 Q 38 70 29 66 Q 32 94 52 95 Z M 126 77 Q 142 70 152 66 Q 149 94 126 95 Z', '#e7a98c');
-  oval(90, 86, 43, 36, '#ffd0a5');
-  shape('M 47 70 Q 56 38 69 35 Q 94 30 134 12 Q 128 43 112 58 Q 121 59 132 68 Z', '#bc3956');
-  oval(134, 14, 10, 10, '#fff5db');
-  shape('M 47 67 Q 85 53 131 64 L 135 79 Q 92 69 47 82 Z', '#fff4dd');
-  oval(66, 99, 8, 4, '#ee8b83', false); oval(114, 99, 8, 4, '#ee8b83', false);
-  if (hit) { oval(75, 86, 5, 7, '#242c43', false); oval(105, 86, 5, 7, '#242c43', false); oval(91, 105, 8, 9, '#4f2f45'); }
-  else {
-    ctx.beginPath(); ctx.moveTo(65, 88); ctx.quadraticCurveTo(73, 78, 81, 87);
-    ctx.moveTo(99, 86); ctx.quadraticCurveTo(107, 76, 115, 84); ctx.stroke();
-    shape('M 75 100 Q 94 107 108 96 Q 107 118 92 118 Q 80 118 75 100 Z', '#563049');
-    shape('M 79 102 Q 92 106 104 100 L 102 105 Q 91 110 81 106 Z', '#fff6dc');
-  }
+  const { x, y, scale, facing } = pose;
+  const { width, height, faceX } = PRANK_ART;
+  ctx.save(); ctx.translate(x, y); ctx.scale(facing * scale, scale);
+  ctx.drawImage(IMG.elf, 0, 0, width, height, -faceX, 0, width, height);
   ctx.restore();
 }
 
