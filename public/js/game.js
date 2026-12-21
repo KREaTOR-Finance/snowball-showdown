@@ -31,7 +31,7 @@ function lockText(id) {
 }
 
 // ======================= assets =======================
-const ASSETS = ['bg-village', 'tree-board', 'elf', 'reindeer', 'santa-sleigh', 'gift-parachute', 'candy-cane-pack', 'golden-star', 'mitten-snowball'];
+const ASSETS = ['bg-village', 'tree-board', 'elf', 'reindeer', 'santa-sleigh', 'gift-parachute', 'candy-cane-pack', 'golden-star', 'spoiler-hand'];
 const IMG = {};
 let assetsReady = false;
 Promise.all(ASSETS.map((n) => new Promise((res) => {
@@ -448,7 +448,7 @@ function drawBall(b) {
 // ======================= first-person mitten =======================
 let handKick = 0;
 function drawMitten(pw) {
-  const im = IMG['mitten-snowball'];
+  const im = IMG['spoiler-hand'];
   if (!im || !im.naturalWidth) return;
   const size = portrait ? Math.min(W * 0.5, H * 0.26) : Math.min(W * 0.3, H * 0.48);
   const a = im.naturalWidth / im.naturalHeight;
