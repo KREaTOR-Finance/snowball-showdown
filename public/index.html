@@ -4,10 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d1230">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Snowball Showdown">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/app-icon-192.png">
 <meta name="description" content="Snowball Showdown — a hand-painted 2.5D Christmas snowball throwing game for the whole family.">
 <title>Snowball Showdown</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='52' font-size='52'>⛄</text></svg>">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=standalone">
 <link rel="preload" as="image" href="assets/bg-village.webp" type="image/webp">
 <link rel="preload" as="image" href="assets/spoiler-hand.webp" type="image/webp">
 </head>
@@ -78,6 +83,7 @@
       <button class="btn" id="btnProfile">🎭 Profile</button>
       <button class="btn" id="btnShareMenu">🔗 Share SafeLink</button>
     </div>
+    <button class="btn ghost fullscreen-menu hidden" type="button" data-fullscreen>Full Screen</button>
     <div class="menu-ticker" id="menuTicker"></div>
     <div class="how">
       <b>How to play:</b> Hold to charge, drag sideways to add <em>curve spin</em>, release to throw.
@@ -143,6 +149,7 @@
   <div class="card small">
     <h2>Paused</h2>
     <button class="btn primary" id="btnResume">▶ Resume</button>
+    <button class="btn hidden" type="button" data-fullscreen>Full Screen</button>
     <button class="btn" id="btnQuit">Exit to Menu</button>
   </div>
 </div>
@@ -179,6 +186,7 @@
 <div id="toast" class="toast hidden"></div>
 <div id="rotate" class="hidden"></div>
 
+<script defer src="js/fullscreen.js"></script>
 <script type="module" src="js/game.js?v=spoiler-hand"></script>
 </body>
 </html>
